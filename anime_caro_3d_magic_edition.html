@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Caro 3D - Magic Edition</title>
+    <!-- Tailwind CSS for Responsive UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font "Inter" & Playful Style -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Beautiful Game Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Three.js (3D Graphic Engine) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- MediaPipe Libraries for Camera Hand Gestures Tracking -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            user-select: none;
+            overflow: hidden;
+        }
+        /* Custom scrollbar for sidebar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(244, 63, 94, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col md:flex-row overflow-hidden text-slate-100">
+
+    <!-- Left Panel: Controls, Spells and Settings -->
+    <div class="w-full md:w-[360px] lg:w-[400px] bg-slate-950/85 backdrop-blur-md border-b md:border-b-0 md:border-r border-rose-500/20 flex flex-col h-[40vh] md:h-full z-10 overflow-y-auto">
+        
+        <!-- Game Brand -->
+        <div class="p-6 border-b border-rose-500/10 flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-black bg-gradient-to-r from-pink-400 via-rose-400 to-amber-400 bg-clip-text text-transparent tracking-wider">CARO 3D MAGIC</h1>
+                <p class="text-[10px] text-rose-300/60 uppercase tracking-widest font-extrabold">Bản Mở Rộng Biên Vô Cực</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleAudio()" id="audio-toggle" class="w-8 h-8 rounded-full bg-rose-950/40 border border-rose-500/30 flex items-center justify-center text-rose-400 hover:bg-rose-500 hover:text-white transition-all">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scoreboard Info -->
+        <div class="px-6 py-4 bg-gradient-to-r from-rose-950/20 to-slate-900/30 border-b border-rose-500/10">
+            <div class="flex justify-between items-center">
+                <div class="text-center flex-1">
+                    <span class="text-[9px] text-pink-400 uppercase tracking-wider font-bold">Người chơi</span>
+                    <h3 class="text-lg font-black text-white">BẠN</h3>
+                </div>
+                <div class="px-4 py-1.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center">
+                    <span id="score-label" class="text-xl font-black text-rose-400 tracking-widest">0 - 0</span>
+                </div>
+                <div class="text-center flex-1">
+                    <span class="text-[9px] text-amber-400 uppercase tracking-wider font-bold">Trí Tuệ Nhân Tạo</span>
+                    <h3 class="text-lg font-black text-white">WAIFU AI</h3>
+                </div>
+            </div>
+            <!-- Current Turn indicator -->
+            <div class="mt-3 text-center bg-slate-900/80 rounded-xl py-1.5 border border-white/5">
+                <span class="text-[10px] text-slate-400">LƯỢT ĐI HIỆN TẠI:</span>
+                <span id="current-turn-label" class="text-pink-400 font-black ml-1 text-xs">BẠN</span>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-6 flex-1">
+            <!-- Section 1: Webcam & Hand Control -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1 rounded-md bg-pink-500/10 text-pink-400 text-xs"><i class="fa-solid fa-video"></i></span>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-pink-400">Điều Khiển Camera</h3>
+                    </div>
+                    <span id="cam-status" class="text-[10px] bg-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold">OFF</span>
+                </div>
+                
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Đưa ngón tay trỏ để di chuyển chuột. <span class="text-pink-400 font-extrabold">Chụm ngón trỏ và ngón cái (Pinch)</span> trong 0.8 giây để đặt quân cờ!
+                </p>
+
+                <div class="flex gap-2">
+                    <button onclick="toggleWebcam()" id="cam-toggle-btn" class="flex-1 py-2.5 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white font-black text-xs rounded-xl shadow-lg shadow-rose-500/15 transform active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-power-off"></i> KÍCH HOẠT CAMERA
+                    </button>
+                </div>
+
+                <!-- Camera Miniature Stream Container (PIP Style) -->
+                <div id="cam-pip-container" class="relative w-full aspect-video bg-slate-900 rounded-xl overflow-hidden border border-white/10 hidden">
+                    <video id="webcam-el" class="absolute inset-0 w-full h-full object-cover scale-x-[-1]"></video>
+                    <!-- Overlay Canvas for Hand Keypoints -->
+                    <canvas id="cam-canvas-el" class="absolute inset-0 w-full h-full scale-x-[-1] pointer-events-none"></canvas>
+                    <div class="absolute bottom-2 left-2 px-1.5 py-0.5 bg-slate-950/70 text-[8px] text-slate-300 rounded font-mono">Live Tracking</div>
+                </div>
+            </div>
+
+            <!-- Section 2: AI Settings -->
+            <div class="space-y-3 pt-3 border-t border-slate-900">
+                <div class="flex items-center gap-2">
+                    <span class="p-1 rounded-md bg-amber-500/10 text-amber-400 text-xs"><i class="fa-solid fa-brain"></i></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">Độ Khó Trí Tuệ</h3>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="diff-easy-btn" onclick="changeDifficulty('easy')" class="py-1.5 text-[10px] font-extrabold rounded-xl bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850 transition-all">DỄ</button>
+                    <button id="diff-medium-btn" onclick="changeDifficulty('medium')" class="py-1.5 text-[10px] font-extrabold rounded-xl bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850 transition-all">VỪA</button>
+                    <button id="diff-god-btn" onclick="changeDifficulty('god')" class="py-1.5 text-[10px] font-extrabold rounded-xl bg-rose-950/40 text-rose-300 border border-rose-500/50 transition-all">THẦN MA</button>
+                </div>
+            </div>
+
+            <!-- Section 3: Board Aesthetics Customization -->
+            <div class="space-y-3 pt-3 border-t border-slate-900">
+                <div class="flex items-center gap-2">
+                    <span class="p-1 rounded-md bg-blue-500/10 text-blue-400 text-xs"><i class="fa-solid fa-palette"></i></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-blue-400">Diện Mạo Trận Đấu</h3>
+                </div>
+                
+                <div>
+                    <label class="text-[10px] text-slate-400 uppercase font-black block mb-1">Chủ Đề Không Gian</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="changeTheme('sakura')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-pink-950/20 text-pink-300 border border-pink-500/30">Hoa Đào</button>
+                        <button onclick="changeTheme('cyber')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850">Cyber Neon</button>
+                        <button onclick="changeTheme('antique')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850">Cổ Kính</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-slate-400 uppercase font-black block mb-1">Hạt Ma Thuật Rơi</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="changeParticles('cherry')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-pink-950/20 text-pink-300 border border-pink-500/30">Lá Đào</button>
+                        <button onclick="changeParticles('meteor')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850">Sao Băng</button>
+                        <button onclick="changeParticles('crystal')" class="py-1 px-2 text-[9px] font-extrabold rounded-lg bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850">Pha Lê</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Magic Spellcasting system -->
+            <div class="space-y-3 pt-3 border-t border-slate-900">
+                <div class="flex items-center gap-2">
+                    <span class="p-1 rounded-md bg-purple-500/10 text-purple-400 text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-purple-400">Hệ Thống Ma Pháp</h3>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="castSpell('undo')" class="p-2 flex flex-col items-center justify-center bg-slate-900 hover:bg-slate-850 border border-white/5 rounded-xl transition-all">
+                        <i class="fa-solid fa-backward-step text-purple-400 mb-1"></i>
+                        <span class="text-[8px] font-black uppercase tracking-wide">Lùi Cờ</span>
+                    </button>
+                    <button onclick="castSpell('meteor')" class="p-2 flex flex-col items-center justify-center bg-slate-900 hover:bg-slate-850 border border-white/5 rounded-xl transition-all">
+                        <i class="fa-solid fa-meteor text-amber-400 mb-1"></i>
+                        <span class="text-[8px] font-black uppercase tracking-wide">Thiên Thạch</span>
+                    </button>
+                    <button onclick="castSpell('shield')" class="p-2 flex flex-col items-center justify-center bg-slate-900 hover:bg-slate-850 border border-white/5 rounded-xl transition-all">
+                        <i class="fa-solid fa-shield-halved text-cyan-400 mb-1"></i>
+                        <span class="text-[8px] font-black uppercase tracking-wide">Bảo Hộ</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Utilities -->
+        <div class="p-4 border-t border-slate-900 flex justify-between text-[10px] text-slate-500 bg-slate-950">
+            <span>Phiên Bản: v2.6 Edge Expansion</span>
+            <button onclick="resetScores()" class="hover:text-rose-400 font-bold uppercase tracking-widest"><i class="fa-solid fa-rotate-right mr-1"></i>Reset Điểm</button>
+        </div>
+    </div>
+
+    <!-- Right Panel: Fullscreen Three.js Chessboard Area -->
+    <div class="flex-1 h-[60vh] md:h-full relative bg-slate-950 flex flex-col overflow-hidden">
+        
+        <!-- Game Screen HUD overlay -->
+        <div class="absolute top-4 left-4 z-10 pointer-events-none flex flex-col gap-1.5">
+            <div class="bg-slate-950/85 border border-white/10 px-3.5 py-1.5 rounded-full flex items-center gap-2 shadow-2xl backdrop-blur-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="board-dimension-hud" class="text-[10px] text-slate-300 font-bold uppercase tracking-widest">Kích thước: 15 x 15</span>
+            </div>
+            <div class="bg-slate-950/85 border border-rose-500/20 px-3.5 py-1 rounded-full flex items-center gap-1.5 shadow-2xl backdrop-blur-sm">
+                <span class="text-[9px] text-rose-400 font-extrabold uppercase tracking-widest"><i class="fa-solid fa-expand mr-1"></i>Tự động nới rộng khi đánh sát rìa!</span>
+            </div>
+        </div>
+
+        <!-- Float Info box detailing Mouse interaction -->
+        <div class="absolute top-4 right-4 z-10 pointer-events-none hidden md:block">
+            <div class="bg-slate-950/85 border border-white/10 px-3.5 py-2 rounded-2xl flex flex-col gap-0.5 shadow-2xl backdrop-blur-sm">
+                <div class="text-[9px] text-slate-400 font-black tracking-widest uppercase">Thao tác chuột</div>
+                <div class="text-[10px] text-rose-300"><i class="fa-solid fa-mouse-pointer mr-1"></i>Click trái để hạ quân</div>
+                <div class="text-[10px] text-slate-300"><i class="fa-solid fa-arrows-spin mr-1"></i>Kéo chuột phải để xoay bàn cờ</div>
+            </div>
+        </div>
+
+        <!-- Main 3D Container -->
+        <div id="three-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Camera Gesture confirm bar container -->
+        <div id="gesture-confirm-bar-container" class="absolute bottom-4 left-1/2 -translate-x-1/2 w-64 bg-slate-900/95 border border-pink-500/30 p-3 rounded-2xl hidden z-20 text-white text-center shadow-2xl backdrop-blur-sm">
+            <div class="text-[9px] text-pink-400 font-black uppercase tracking-widest mb-1 animate-pulse">🔥 Đang Chụm Ngón Tay Để Đặt Quân 🔥</div>
+            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div id="gesture-progress" class="bg-gradient-to-r from-pink-500 to-rose-500 h-full w-0 transition-all duration-75"></div>
+            </div>
+        </div>
+
+        <!-- Spell notifications toast overlay -->
+        <div id="spell-notification" class="absolute top-16 left-1/2 -translate-x-1/2 px-4 py-2 bg-pink-500/90 border border-pink-400 text-white font-black text-xs rounded-full pointer-events-none opacity-0 transition-all duration-500 z-30 shadow-lg uppercase tracking-wider">
+            Đã Thi Triển Phép Thuật!
+        </div>
+
+        <!-- Virtual Ring Camera tracking cursor indicator -->
+        <div id="camera-virtual-cursor" class="absolute w-8 h-8 rounded-full border-2 border-dashed border-pink-500/80 pointer-events-none z-30 hidden -translate-x-1/2 -translate-y-1/2 shadow-[0_0_15px_rgba(244,63,94,0.4)]">
+            <div class="absolute inset-1.5 rounded-full bg-pink-500/20 flex items-center justify-center">
+                <div class="w-1.5 h-1.5 rounded-full bg-pink-400"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Pop-up Overlay -->
+    <div id="winner-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 max-w-sm w-full mx-4 rounded-3xl p-6 text-center border-4 border-pink-500 shadow-2xl transform scale-75 transition-all duration-300">
+            <div class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h2 id="winner-title" class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-rose-400 mb-1">CHÚC MỪNG CHIẾN THẮNG!</h2>
+            <p id="winner-text" class="text-sm text-slate-300 mb-5">Bạn đã xuất sắc đánh bại trí tuệ Waifu!</p>
+            <button onclick="closeWinnerModal()" class="w-full py-3 bg-gradient-to-r from-pink-500 via-rose-500 to-rose-600 text-white font-black rounded-2xl shadow-lg transform active:scale-95 transition-all">
+                CHƠI LẠI TRẬN MỚI 💖
+            </button>
+        </div>
+    </div>
+
+    <script>
+    let soundEnabled = true;
+    let GRID_SIZE = 15; // Set to dynamic let to support expansion
+    const CELL_SPACING = 1.05; 
+    let aiDifficulty = 'god';
+
+    // Core 3D engine elements
+    let scene, camera, renderer, boardGroup, piecesGroup, hoverIndicator;
+    let particleSystem, particlePositions, particleVelocity, particleColors;
+    let boardState = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(0)); // 0=Empty, 1=Player, 2=AI
+    let moveHistory = []; 
+    let currentPlayer = 1; // 1 = Player, 2 = AI
+    let gameActive = true;
+    let currentTheme = 'sakura';
+    let currentParticleType = 'cherry';
+    let activeHoverCell = { r: -1, c: -1 };
+
+    // Game scores
+    let scorePlayer = 0;
+    let scoreAI = 0;
+
+    // Camera Hand tracking control states
+    let webcamActive = false;
+    let handsDetector = null;
+    let cameraSource = null;
+    let pinchTimer = 0;
+    const PINCH_DURATION = 800; // Miliseconds to confirm a move
+    let cameraPinching = false;
+
+    // Web Audio Synthesizer context
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+        if (!soundEnabled) return;
+        try {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'tap') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(700, now + 0.12);
+                gainNode.gain.setValueAtTime(0.12, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'place') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.05);
+                osc.frequency.setValueAtTime(783.99, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'spell') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.5);
+                gainNode.gain.setValueAtTime(0.08, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'win') {
+                const chords = [523.25, 659.25, 783.99, 1046.5];
+                chords.forEach((freq, idx) => {
+                    const oscCh = audioCtx.createOscillator();
+                    const gainCh = audioCtx.createGain();
+                    oscCh.type = 'sine';
+                    oscCh.connect(gainCh);
+                    gainCh.connect(audioCtx.destination);
+                    oscCh.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    gainCh.gain.setValueAtTime(0.08, now + idx * 0.08);
+                    gainCh.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    oscCh.start(now + idx * 0.08);
+                    oscCh.stop(now + 0.6);
+                });
+            } else if (type === 'lose') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 0.65);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+                osc.start(now);
+                osc.stop(now + 0.7);
+            }
+        } catch (e) {
+            console.warn("Audio Context Error: ", e);
+        }
+    }
+
+    function toggleAudio() {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('audio-toggle');
+        btn.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high text-xs"></i>' : '<i class="fa-solid fa-volume-xmark text-xs"></i>';
+    }
+
+    function init3D() {
+        const container = document.getElementById('three-container');
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0b0f19, 0.015);
+
+        camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 1, 150);
+        updateCameraPosition();
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffeef5, 1.25);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        boardGroup = new THREE.Group();
+        piecesGroup = new THREE.Group();
+        scene.add(boardGroup);
+        scene.add(piecesGroup);
+
+        buildBoard();
+        createHoverIndicator();
+        createParticles();
+
+        window.addEventListener('resize', onWindowResize);
+        setupMouseInteractions();
+
+        animate();
+    }
+
+    function updateCameraPosition() {
+        const baseSize = 15;
+        const delta = GRID_SIZE - baseSize;
+        // Move camera further back as GRID_SIZE scales to keep the entire board visible
+        camera.position.set(0, 14 + delta * 0.65, 18 + delta * 0.85);
+        camera.lookAt(0, 0, 0);
+    }
+
+    function buildBoard() {
+        while(boardGroup.children.length > 0) { 
+            boardGroup.remove(boardGroup.children[0]); 
+        }
+
+        let boardColor, gridColor, cellBgColor, lineThickness;
+        if (currentTheme === 'sakura') {
+            boardColor = 0x221122; 
+            gridColor = 0xf472b6; 
+            cellBgColor = 0x1d112b; 
+            lineThickness = 0.04;
+        } else if (currentTheme === 'cyber') {
+            boardColor = 0x050811; 
+            gridColor = 0x06b6d4; 
+            cellBgColor = 0x0d1527; 
+            lineThickness = 0.05;
+        } else if (currentTheme === 'antique') {
+            boardColor = 0x181512; 
+            gridColor = 0xf59e0b; 
+            cellBgColor = 0x241d13; 
+            lineThickness = 0.04;
+        }
+
+        const plateWidth = GRID_SIZE * CELL_SPACING + 0.5;
+        const plateGeo = new THREE.BoxGeometry(plateWidth, 0.4, plateWidth);
+        const plateMat = new THREE.MeshStandardMaterial({ 
+            color: boardColor, 
+            roughness: 0.35,
+            metalness: 0.8
+        });
+        const boardPlate = new THREE.Mesh(plateGeo, plateMat);
+        boardPlate.position.y = -0.22;
+        boardPlate.receiveShadow = true;
+        boardGroup.add(boardPlate);
+
+        const cellGeo = new THREE.BoxGeometry(CELL_SPACING - lineThickness*2, 0.06, CELL_SPACING - lineThickness*2);
+        const cellMat = new THREE.MeshStandardMaterial({
+            color: cellBgColor,
+            roughness: 0.5,
+            metalness: 0.2
+        });
+
+        const offset = (GRID_SIZE - 1) * CELL_SPACING / 2;
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                const cell = new THREE.Mesh(cellGeo, cellMat.clone());
+                const x = c * CELL_SPACING - offset;
+                const z = r * CELL_SPACING - offset;
+                cell.position.set(x, 0.01, z);
+                cell.userData = { row: r, col: c };
+                boardGroup.add(cell);
+            }
+        }
+
+        const frameWidth = plateWidth + 0.15;
+        const frameGeo = new THREE.BoxGeometry(frameWidth, 0.45, frameWidth);
+        const frameMat = new THREE.MeshStandardMaterial({
+            color: gridColor,
+            wireframe: true
+        });
+        const frame = new THREE.Mesh(frameGeo, frameMat);
+        frame.position.y = -0.21;
+        boardGroup.add(frame);
+
+        // Update dimension text overlay
+        document.getElementById('board-dimension-hud').innerText = `Kích thước: ${GRID_SIZE} x ${GRID_SIZE}`;
+    }
+
+    function createHoverIndicator() {
+        const ringGeo = new THREE.RingGeometry(CELL_SPACING * 0.4, CELL_SPACING * 0.45, 16);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xff007f,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.8
+        });
+        hoverIndicator = new THREE.Mesh(ringGeo, ringMat);
+        hoverIndicator.position.set(0, 0.06, 0);
+        hoverIndicator.visible = false;
+        scene.add(hoverIndicator);
+    }
+
+    function createParticles() {
+        if (particleSystem) scene.remove(particleSystem);
+
+        const particleCount = 200;
+        particlePositions = new Float32Array(particleCount * 3);
+        particleVelocity = [];
+        particleColors = new Float32Array(particleCount * 3);
+
+        let pColor;
+        if (currentParticleType === 'cherry') {
+            pColor = new THREE.Color(0xffccd5);
+        } else if (currentParticleType === 'meteor') {
+            pColor = new THREE.Color(0x38bdf8);
+        } else {
+            pColor = new THREE.Color(0xfef08a);
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i * 3] = (Math.random() - 0.5) * 45;
+            particlePositions[i * 3 + 1] = Math.random() * 15 + 1;
+            particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 45;
+
+            particleVelocity.push({
+                x: (Math.random() - 0.5) * 0.03,
+                y: -(Math.random() * 0.03 + 0.01),
+                z: (Math.random() - 0.5) * 0.03
+            });
+
+            particleColors[i * 3] = pColor.r;
+            particleColors[i * 3 + 1] = pColor.g;
+            particleColors[i * 3 + 2] = pColor.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 16;
+        canvas.height = 16;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 16, 16);
+
+        const tex = new THREE.CanvasTexture(canvas);
+
+        const mat = new THREE.PointsMaterial({
+            size: 0.35,
+            map: tex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        particleSystem = new THREE.Points(geo, mat);
+        scene.add(particleSystem);
+    }
+
+    function updateParticles() {
+        if (!particleSystem) return;
+
+        const positions = particleSystem.geometry.attributes.position.array;
+        const count = positions.length / 3;
+
+        for (let i = 0; i < count; i++) {
+            positions[i * 3] += particleVelocity[i].x;
+            positions[i * 3 + 1] += particleVelocity[i].y;
+            positions[i * 3 + 2] += particleVelocity[i].z;
+
+            if (positions[i * 3 + 1] < 0) {
+                positions[i * 3 + 1] = 15;
+                positions[i * 3] = (Math.random() - 0.5) * 45;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 45;
+            }
+        }
+        particleSystem.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function changeParticles(type) {
+        playSound('spell');
+        currentParticleType = type;
+        createParticles();
+        showNotification(`Đổi bụi phép thuật sang: ${type === 'cherry' ? 'Anh Đào' : type === 'meteor' ? 'Sao Băng' : 'Tinh Thể'}`);
+    }
+
+    function createStarGeometry() {
+        const shape = new THREE.Shape();
+        const spikes = 5;
+        const outerRad = 0.35;
+        const innerRad = 0.15;
+        let rot = Math.PI / 2 * 3;
+        const step = Math.PI / spikes;
+
+        shape.moveTo(0, -outerRad);
+        for (let i = 0; i < spikes; i++) {
+            let x = Math.cos(rot) * outerRad;
+            let y = Math.sin(rot) * outerRad;
+            shape.lineTo(x, y);
+            rot += step;
+
+            x = Math.cos(rot) * innerRad;
+            let y2 = Math.sin(rot) * innerRad;
+            shape.lineTo(x, y2);
+            rot += step;
+        }
+        shape.lineTo(0, -outerRad);
+
+        const extrudeSettings = {
+            depth: 0.12,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.02,
+            bevelThickness: 0.02
+        };
+
+        const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        geometry.rotateX(-Math.PI / 2);
+        return geometry;
+    }
+
+    function createMoonGeometry() {
+        const shape = new THREE.Shape();
+        shape.absarc(0, 0, 0.32, 0, Math.PI * 2, false);
+        const holePath = new THREE.Path();
+        holePath.absarc(0.14, 0.08, 0.28, 0, Math.PI * 2, true);
+        shape.holes.push(holePath);
+
+        const extrudeSettings = {
+            depth: 0.12,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.02,
+            bevelThickness: 0.02
+        };
+        const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        geometry.rotateX(-Math.PI / 2);
+        return geometry;
+    }
+
+    function spawnPieceMesh(r, c, player) {
+        const offset = (GRID_SIZE - 1) * CELL_SPACING / 2;
+        const x = c * CELL_SPACING - offset;
+        const z = r * CELL_SPACING - offset;
+
+        let geo, mat;
+
+        if (player === 1) {
+            geo = createStarGeometry();
+            mat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e, 
+                roughness: 0.15,
+                metalness: 0.8,
+                emissive: 0xf43f5e,
+                emissiveIntensity: 0.25
+            });
+        } else {
+            geo = createMoonGeometry();
+            mat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b, 
+                roughness: 0.2,
+                metalness: 0.9,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.2
+            });
+        }
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, 4.0, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.scale.set(0.1, 0.1, 0.1);
+
+        piecesGroup.add(mesh);
+
+        const startTime = performance.now();
+        const duration = 400; 
+
+        function anim(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1.0);
+            const bounce = 1 - Math.pow(1 - progress, 3);
+
+            mesh.position.y = 4.0 - (3.92 * bounce);
+            const size = 0.1 + (0.9 * bounce);
+            mesh.scale.set(size, size, size);
+
+            if (progress < 1) {
+                requestAnimationFrame(anim);
+            } else {
+                mesh.position.y = 0.08;
+            }
+        }
+        requestAnimationFrame(anim);
+    }
+
+    function spawnPieceMeshInstantly(r, c, player) {
+        const offset = (GRID_SIZE - 1) * CELL_SPACING / 2;
+        const x = c * CELL_SPACING - offset;
+        const z = r * CELL_SPACING - offset;
+
+        let geo, mat;
+
+        if (player === 1) {
+            geo = createStarGeometry();
+            mat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                roughness: 0.15,
+                metalness: 0.8,
+                emissive: 0xf43f5e,
+                emissiveIntensity: 0.25
+            });
+        } else {
+            geo = createMoonGeometry();
+            mat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                roughness: 0.2,
+                metalness: 0.9,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.2
+            });
+        }
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, 0.08, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        piecesGroup.add(mesh);
+    }
+
+    function expandBoard(padding = 2) {
+        playSound('spell');
+        const oldSize = GRID_SIZE;
+        const newSize = oldSize + padding * 2;
+        
+        showNotification(`✨ VÔ CỰC KHAI MỞ: Bàn cờ nới rộng lên ${newSize}x${newSize}! ✨`);
+
+        // 1. Create a larger padded board matrix
+        const newBoardState = Array(newSize).fill(null).map(() => Array(newSize).fill(0));
+        for (let r = 0; r < oldSize; r++) {
+            for (let c = 0; c < oldSize; c++) {
+                newBoardState[r + padding][c + padding] = boardState[r][c];
+            }
+        }
+        boardState = newBoardState;
+
+        // 2. Adjust coordinate indices of move history
+        moveHistory = moveHistory.map(move => ({
+            r: move.r + padding,
+            c: move.c + padding,
+            player: move.player
+        }));
+
+        // 3. Update global size parameter
+        GRID_SIZE = newSize;
+
+        // 4. Update camera position to capture larger dimension
+        updateCameraPosition();
+
+        // 5. Rebuild board graphics
+        buildBoard();
+
+        // 6. Instantly respawn all existing pieces at their adjusted visual offsets
+        while(piecesGroup.children.length > 0) {
+            piecesGroup.remove(piecesGroup.children[0]);
+        }
+        moveHistory.forEach(move => {
+            spawnPieceMeshInstantly(move.r, move.c, move.player);
+        });
+    }
+
+    // Mouse & Raycasting controls
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let isDraggingBoard = false;
+    let prevMousePosition = { x: 0, y: 0 };
+    let boardRotY = 0;
+    let boardRotX = 0;
+
+    function setupMouseInteractions() {
+        const container = document.getElementById('three-container');
+
+        container.addEventListener('mousemove', onMouseMove);
+        container.addEventListener('mousedown', onMouseDown);
+        container.addEventListener('mouseup', onMouseUp);
+        container.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        container.addEventListener('touchstart', onTouchStart, { passive: true });
+        container.addEventListener('touchmove', onTouchMove, { passive: true });
+        container.addEventListener('touchend', onTouchEnd, { passive: true });
+    }
+
+    function updateRaycast(screenX, screenY) {
+        const container = document.getElementById('three-container');
+        const rect = container.getBoundingClientRect();
+        
+        mouse.x = ((screenX - rect.left) / container.clientWidth) * 2 - 1;
+        mouse.y = -((screenY - rect.top) / container.clientHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        
+        const intersects = raycaster.intersectObjects(boardGroup.children);
+
+        if (intersects.length > 0) {
+            const target = intersects.find(item => item.object.userData && item.object.userData.row !== undefined);
+            if (target) {
+                const r = target.object.userData.row;
+                const c = target.object.userData.col;
+
+                if (boardState[r][c] === 0 && gameActive) {
+                    hoverIndicator.position.set(target.object.position.x, 0.05, target.object.position.z);
+                    hoverIndicator.visible = true;
+                    return { r, c };
+                }
+            }
+        }
+        hoverIndicator.visible = false;
+        return null;
+    }
+
+    function onMouseMove(e) {
+        if (isDraggingBoard) {
+            const deltaX = e.clientX - prevMousePosition.x;
+            const deltaY = e.clientY - prevMousePosition.y;
+
+            boardRotY += deltaX * 0.005;
+            boardRotX = Math.max(-0.6, Math.min(0.6, boardRotX + deltaY * 0.005));
+
+            boardGroup.rotation.y = boardRotY;
+            piecesGroup.rotation.y = boardRotY;
+            
+            boardGroup.rotation.x = boardRotX;
+            piecesGroup.rotation.x = boardRotX;
+
+            prevMousePosition = { x: e.clientX, y: e.clientY };
+        } else {
+            const cell = updateRaycast(e.clientX, e.clientY);
+            if (cell) {
+                activeHoverCell = cell;
+            } else {
+                activeHoverCell = { r: -1, c: -1 };
+            }
+        }
+    }
+
+    function onMouseDown(e) {
+        if (e.button === 2) { 
+            isDraggingBoard = true;
+            prevMousePosition = { x: e.clientX, y: e.clientY };
+        } else if (e.button === 0) { 
+            if (activeHoverCell.r !== -1 && activeHoverCell.c !== -1 && currentPlayer === 1 && gameActive) {
+                placePiece(activeHoverCell.r, activeHoverCell.c);
+            }
+        }
+    }
+
+    function onMouseUp(e) {
+        if (e.button === 2) {
+            isDraggingBoard = false;
+        }
+    }
+
+    let touchStartCell = null;
+    function onTouchStart(e) {
+        if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            const cell = updateRaycast(touch.clientX, touch.clientY);
+            if (cell) {
+                touchStartCell = cell;
+            }
+            prevMousePosition = { x: touch.clientX, y: touch.clientY };
+        }
+    }
+
+    function onTouchMove(e) {
+        if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            const deltaX = touch.clientX - prevMousePosition.x;
+            const deltaY = touch.clientY - prevMousePosition.y;
+
+            if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) {
+                boardRotY += deltaX * 0.007;
+                boardRotX = Math.max(-0.6, Math.min(0.6, boardRotX + deltaY * 0.007));
+                
+                boardGroup.rotation.y = boardRotY;
+                piecesGroup.rotation.y = boardRotY;
+                
+                boardGroup.rotation.x = boardRotX;
+                piecesGroup.rotation.x = boardRotX;
+                
+                prevMousePosition = { x: touch.clientX, y: touch.clientY };
+                touchStartCell = null; 
+            }
+        }
+    }
+
+    function onTouchEnd(e) {
+        if (touchStartCell && currentPlayer === 1 && gameActive) {
+            placePiece(touchStartCell.r, touchStartCell.c);
+        }
+        touchStartCell = null;
+        hoverIndicator.visible = false;
+    }
+
+    function onWindowResize() {
+        const container = document.getElementById('three-container');
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function placePiece(r, c) {
+        if (boardState[r][c] !== 0 || !gameActive) return;
+
+        playSound('place');
+        boardState[r][c] = currentPlayer;
+        spawnPieceMesh(r, c, currentPlayer);
+
+        moveHistory.push({ r, c, player: currentPlayer });
+
+        // Win Verification
+        if (checkWin(r, c, currentPlayer)) {
+            triggerGameOver(currentPlayer);
+            return;
+        }
+
+        if (moveHistory.length === GRID_SIZE * GRID_SIZE) {
+            triggerGameOver(0); 
+            return;
+        }
+
+        // --- CHECK BOARD EDGE EXPANSION ---
+        // If piece is placed on the edge or 1 block adjacent to the boundary
+        const edgeThreshold = 1;
+        if (r <= edgeThreshold || r >= GRID_SIZE - 1 - edgeThreshold || 
+            c <= edgeThreshold || c >= GRID_SIZE - 1 - edgeThreshold) {
+            expandBoard(2); // Dynamically pad by 2 on all sides
+        }
+
+        // Change turns
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        updateTurnHUD();
+
+        if (currentPlayer === 2 && gameActive) {
+            setTimeout(executeAIMove, 450);
+        }
+    }
+
+    function updateTurnHUD() {
+        const label = document.getElementById('current-turn-label');
+        if (currentPlayer === 1) {
+            label.innerText = "BẠN";
+            label.className = "text-pink-400 font-extrabold animate-pulse";
+        } else {
+            label.innerText = "WAIFU AI";
+            label.className = "text-amber-400 font-extrabold animate-pulse";
+        }
+    }
+
+    function checkWin(r, c, player) {
+        const dirs = [
+            { dr: 0, dc: 1 },  
+            { dr: 1, dc: 0 },  
+            { dr: 1, dc: 1 },  
+            { dr: 1, dc: -1 }  
+        ];
+
+        for (const d of dirs) {
+            let count = 1;
+
+            let currR = r + d.dr;
+            let currC = c + d.dc;
+            while (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === player) {
+                count++;
+                currR += d.dr;
+                currC += d.dc;
+            }
+
+            currR = r - d.dr;
+            currC = c - d.dc;
+            while (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === player) {
+                count++;
+                currR -= d.dr;
+                currC -= d.dc;
+            }
+
+            if (count >= 5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function executeAIMove() {
+        if (!gameActive) return;
+
+        let bestMove = { r: -1, c: -1 };
+
+        if (aiDifficulty === 'easy' && Math.random() < 0.45) {
+            bestMove = selectRandomOpenNeighbor();
+        } else {
+            bestMove = evaluateBestHeuristicMove();
+        }
+
+        if (bestMove.r !== -1 && bestMove.c !== -1) {
+            placePiece(bestMove.r, bestMove.c);
+        }
+    }
+
+    function getNeighborhoodMoves() {
+        const moves = [];
+        const checked = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(false));
+        const radius = 2;
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                if (boardState[r][c] !== 0) {
+                    const rMin = Math.max(0, r - radius);
+                    const rMax = Math.min(GRID_SIZE - 1, r + radius);
+                    const cMin = Math.max(0, c - radius);
+                    const cMax = Math.min(GRID_SIZE - 1, c + radius);
+
+                    for (let nr = rMin; nr <= rMax; nr++) {
+                        for (let nc = cMin; nc <= cMax; nc++) {
+                            if (boardState[nr][nc] === 0 && !checked[nr][nc]) {
+                                checked[nr][nc] = true;
+                                moves.push({ r: nr, c: nc });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (moves.length === 0) {
+            const mid = Math.floor(GRID_SIZE / 2);
+            moves.push({ r: mid, c: mid });
+        }
+
+        return moves;
+    }
+
+    function selectRandomOpenNeighbor() {
+        const neighbors = getNeighborhoodMoves();
+        return neighbors[Math.floor(Math.random() * neighbors.length)];
+    }
+
+    function evaluateBestHeuristicMove() {
+        const possibleMoves = getNeighborhoodMoves();
+        let bestScore = -Infinity;
+        let selectedMove = possibleMoves[0];
+
+        for (const move of possibleMoves) {
+            const r = move.r;
+            const c = move.c;
+
+            const attackScore = scoreCell(r, c, 2);
+            const defendScore = scoreCell(r, c, 1);
+
+            let combinedScore = 0;
+            if (aiDifficulty === 'god') {
+                combinedScore = attackScore + defendScore * 1.35;
+            } else {
+                combinedScore = attackScore + defendScore * 0.95;
+            }
+
+            combinedScore += (Math.random() - 0.5) * 5;
+
+            if (combinedScore > bestScore) {
+                bestScore = combinedScore;
+                selectedMove = move;
+            }
+        }
+
+        return selectedMove;
+    }
+
+    function scoreCell(r, c, player) {
+        const opponent = player === 1 ? 2 : 1;
+        const dirs = [
+            { dr: 0, dc: 1 },  
+            { dr: 1, dc: 0 },  
+            { dr: 1, dc: 1 },  
+            { dr: 1, dc: -1 }  
+        ];
+
+        let totalScore = 0;
+
+        for (const d of dirs) {
+            let count = 1;
+            let openEnds = 0;
+
+            let currR = r + d.dr;
+            let currC = c + d.dc;
+            while (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === player) {
+                count++;
+                currR += d.dr;
+                currC += d.dc;
+            }
+            if (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === 0) {
+                openEnds++;
+            }
+
+            currR = r - d.dr;
+            currC = c - d.dc;
+            while (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === player) {
+                count++;
+                currR -= d.dr;
+                currC -= d.dc;
+            }
+            if (currR >= 0 && currR < GRID_SIZE && currC >= 0 && currC < GRID_SIZE && boardState[currR][currC] === 0) {
+                openEnds++;
+            }
+
+            if (count >= 5) {
+                totalScore += 100000; 
+            } else if (count === 4) {
+                if (openEnds === 2) totalScore += 25000; 
+                else if (openEnds === 1) totalScore += 5000; 
+            } else if (count === 3) {
+                if (openEnds === 2) totalScore += 6000; 
+                else if (openEnds === 1) totalScore += 1200; 
+            } else if (count === 2) {
+                if (openEnds === 2) totalScore += 800; 
+                else if (openEnds === 1) totalScore += 150;
+            } else if (count === 1) {
+                if (openEnds === 2) totalScore += 10;
+            }
+        }
+
+        return totalScore;
+    }
+
+    function toggleWebcam() {
+        const container = document.getElementById('cam-pip-container');
+        const statusText = document.getElementById('cam-status');
+        const btn = document.getElementById('cam-toggle-btn');
+        const virtualCursor = document.getElementById('camera-virtual-cursor');
+
+        if (webcamActive) {
+            if (cameraSource) {
+                cameraSource.stop();
+            }
+            webcamActive = false;
+            container.classList.add('hidden');
+            statusText.innerText = "OFF";
+            statusText.className = "text-[10px] bg-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold";
+            btn.innerHTML = '<i class="fa-solid fa-power-off"></i> KÍCH HOẠT CAMERA';
+            btn.className = "flex-1 py-2.5 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2";
+            virtualCursor.classList.add('hidden');
+            showNotification("Đã tắt nhận dạng cử chỉ");
+        } else {
+            playSound('spell');
+            showNotification("Đang khởi động Camera...");
+            initMediaPipeTracking();
+        }
+    }
+
+    function initMediaPipeTracking() {
+        const videoElement = document.getElementById('webcam-el');
+        const canvasElement = document.getElementById('cam-canvas-el');
+        const canvasCtx = canvasElement.getContext('2d');
+        const statusText = document.getElementById('cam-status');
+        const btn = document.getElementById('cam-toggle-btn');
+        const container = document.getElementById('cam-pip-container');
+        const virtualCursor = document.getElementById('camera-virtual-cursor');
+
+        handsDetector = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        handsDetector.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.7,
+            minTrackingConfidence: 0.6
+        });
+
+        handsDetector.onResults((results) => {
+            canvasElement.width = videoElement.videoWidth;
+            canvasElement.height = videoElement.videoHeight;
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+
+                for (const landmark of landmarks) {
+                    const x = landmark.x * canvasElement.width;
+                    const y = landmark.y * canvasElement.height;
+                    canvasCtx.beginPath();
+                    canvasCtx.arc(x, y, 4, 0, 2 * Math.PI);
+                    canvasCtx.fillStyle = '#f43f5e';
+                    canvasCtx.fill();
+                }
+
+                const indexTip = landmarks[8];
+                const thumbTip = landmarks[4];
+
+                const threeContainer = document.getElementById('three-container');
+                const boundRect = threeContainer.getBoundingClientRect();
+
+                const screenX = boundRect.left + (1 - indexTip.x) * threeContainer.clientWidth;
+                const screenY = boundRect.top + indexTip.y * threeContainer.clientHeight;
+
+                virtualCursor.style.left = `${screenX}px`;
+                virtualCursor.style.top = `${screenY}px`;
+                virtualCursor.classList.remove('hidden');
+
+                const cell = updateRaycast(screenX, screenY);
+                if (cell) {
+                    activeHoverCell = cell;
+                } else {
+                    activeHoverCell = { r: -1, c: -1 };
+                }
+
+                const distance = Math.sqrt(
+                    Math.pow(indexTip.x - thumbTip.x, 2) +
+                    Math.pow(indexTip.y - thumbTip.y, 2) +
+                    Math.pow(indexTip.z - thumbTip.z, 2)
+                );
+
+                const pinchThreshold = 0.045; 
+                const progressContainer = document.getElementById('gesture-confirm-bar-container');
+                const progressFill = document.getElementById('gesture-progress');
+
+                if (distance < pinchThreshold) {
+                    if (!cameraPinching) {
+                        cameraPinching = true;
+                        pinchTimer = performance.now();
+                        progressContainer.classList.remove('hidden');
+                    }
+
+                    const elapsed = performance.now() - pinchTimer;
+                    const fillPercent = Math.min((elapsed / PINCH_DURATION) * 100, 100);
+                    progressFill.style.width = `${fillPercent}%`;
+
+                    if (elapsed >= PINCH_DURATION) {
+                        if (activeHoverCell.r !== -1 && activeHoverCell.c !== -1 && currentPlayer === 1 && gameActive) {
+                            placePiece(activeHoverCell.r, activeHoverCell.c);
+                        }
+                        cameraPinching = false;
+                        progressContainer.classList.add('hidden');
+                        progressFill.style.width = '0%';
+                        pinchTimer = performance.now() + 1000; 
+                    }
+                } else {
+                    if (cameraPinching && performance.now() > pinchTimer) {
+                        cameraPinching = false;
+                        progressContainer.classList.add('hidden');
+                        progressFill.style.width = '0%';
+                    }
+                }
+
+            } else {
+                virtualCursor.classList.add('hidden');
+                document.getElementById('gesture-confirm-bar-container').classList.add('hidden');
+                cameraPinching = false;
+            }
+        });
+
+        cameraSource = new Camera(videoElement, {
+            onFrame: async () => {
+                await handsDetector.send({ image: videoElement });
+            },
+            width: 480,
+            height: 360
+        });
+
+        cameraSource.start()
+            .then(() => {
+                webcamActive = true;
+                container.classList.remove('hidden');
+                statusText.innerText = "ON";
+                statusText.className = "text-[10px] bg-emerald-950 text-emerald-400 px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/20";
+                btn.innerHTML = '<i class="fa-solid fa-video-slash"></i> TẮT CAMERA';
+                btn.className = "flex-1 py-2.5 bg-slate-900 border border-rose-500/30 text-rose-400 font-black text-xs rounded-xl hover:bg-slate-850 transition-all flex items-center justify-center gap-2";
+                showNotification("Nhận dạng Camera hoạt động!");
+            })
+            .catch((err) => {
+                console.error("Camera access failed: ", err);
+                showNotification("Không khởi tạo được Camera. Vui lòng cấp quyền!");
+            });
+    }
+
+    function changeTheme(themeName) {
+        playSound('spell');
+        currentTheme = themeName;
+        buildBoard();
+        showNotification(`Chủ đề mới: ${themeName === 'sakura' ? 'Hoa Anh Đào' : themeName === 'cyber' ? 'Cyber Neon' : 'Cổ Kính'}`);
+    }
+
+    function changeDifficulty(level) {
+        playSound('spell');
+        aiDifficulty = level;
+
+        ['easy', 'medium', 'god'].forEach((lvl) => {
+            const btn = document.getElementById(`diff-${lvl}-btn`);
+            if (lvl === level) {
+                btn.className = "py-1.5 text-[10px] font-extrabold rounded-xl bg-rose-950/40 text-rose-300 border border-rose-500/50 transition-all";
+            } else {
+                btn.className = "py-1.5 text-[10px] font-extrabold rounded-xl bg-slate-900 text-slate-400 border border-white/5 hover:bg-slate-850 transition-all";
+            }
+        });
+
+        if (level === 'easy') {
+            showNotification("Độ khó: Dễ Thương 🌸");
+        } else if (level === 'medium') {
+            showNotification("Độ khó: Thử Thách 🛡️");
+        } else if (level === 'god') {
+            showNotification("Độ khó: Thần Ma 👑");
+        }
+    }
+
+    let meteorActive = false;
+    let shieldActive = false;
+    let shieldMesh = null;
+
+    function castSpell(type) {
+        if (!gameActive) return;
+
+        if (type === 'undo') {
+            if (moveHistory.length >= 2) {
+                playSound('spell');
+                const aiMove = moveHistory.pop();
+                const playerMove = moveHistory.pop();
+
+                boardState[aiMove.r][aiMove.c] = 0;
+                boardState[playerMove.r][playerMove.c] = 0;
+
+                piecesGroup.remove(piecesGroup.children[piecesGroup.children.length - 1]);
+                piecesGroup.remove(piecesGroup.children[piecesGroup.children.length - 1]);
+
+                currentPlayer = 1;
+                updateTurnHUD();
+                showNotification("Ma Pháp: Lùi Lượt Thành Công!");
+            } else {
+                showNotification("Chưa đủ lượt để thi triển Lùi Cờ!");
+            }
+        } 
+        else if (type === 'meteor') {
+            if (meteorActive) return;
+            playSound('spell');
+            meteorActive = true;
+            showNotification("Ma Pháp: Mưa Thiên Thạch!");
+
+            const startTime = performance.now();
+            const count = 8;
+            const spheres = [];
+
+            for (let i = 0; i < count; i++) {
+                const geo = new THREE.SphereGeometry(0.25, 8, 8);
+                const mat = new THREE.MeshBasicMaterial({ color: 0xff4500 });
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set((Math.random() - 0.5) * 12, 10 + Math.random() * 5, (Math.random() - 0.5) * 12);
+                scene.add(m);
+                spheres.push({
+                    mesh: m,
+                    vY: -(0.15 + Math.random() * 0.1),
+                    vX: (Math.random() - 0.5) * 0.05,
+                    vZ: (Math.random() - 0.5) * 0.05
+                });
+            }
+
+            function animateMeteor() {
+                let active = false;
+                for (const s of spheres) {
+                    if (s.mesh.position.y > 0.05) {
+                        s.mesh.position.y += s.vY;
+                        s.mesh.position.x += s.vX;
+                        s.mesh.position.z += s.vZ;
+                        active = true;
+                    } else if (s.mesh.visible) {
+                        s.mesh.visible = false;
+                        spawnBlastEffect(s.mesh.position);
+                    }
+                }
+                if (active) {
+                    requestAnimationFrame(animateMeteor);
+                } else {
+                    spheres.forEach(s => scene.remove(s.mesh));
+                    meteorActive = false;
+                }
+            }
+            animateMeteor();
+        } 
+        else if (type === 'shield') {
+            if (shieldActive) return;
+            playSound('spell');
+            shieldActive = true;
+            showNotification("Ma Pháp: Bảo Hộ Không Gian!");
+
+            const domeGeo = new THREE.SphereGeometry(GRID_SIZE * CELL_SPACING * 0.58, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+            const domeMat = new THREE.MeshBasicMaterial({
+                color: 0x06b6d4,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.12
+            });
+            shieldMesh = new THREE.Mesh(domeGeo, domeMat);
+            shieldMesh.position.set(0, -0.2, 0);
+            scene.add(shieldMesh);
+
+            let dir = 0.002;
+            function animateShield() {
+                if (!shieldActive) return;
+                shieldMesh.rotation.y += 0.003;
+                shieldMesh.scale.x += dir;
+                shieldMesh.scale.y += dir;
+                shieldMesh.scale.z += dir;
+
+                if (shieldMesh.scale.x > 1.05 || shieldMesh.scale.x < 0.95) dir = -dir;
+                requestAnimationFrame(animateShield);
+            }
+            animateShield();
+
+            setTimeout(() => {
+                if (shieldMesh) {
+                    scene.remove(shieldMesh);
+                    shieldMesh = null;
+                }
+                shieldActive = false;
+                showNotification("Lá chắn bảo hộ đã tan biến");
+            }, 5000);
+        }
+    }
+
+    function spawnBlastEffect(pos) {
+        const ringGeo = new THREE.RingGeometry(0.1, 1.2, 16);
+        ringGeo.rotateX(-Math.PI/2);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(pos.x, 0.08, pos.z);
+        scene.add(ring);
+
+        const startTime = performance.now();
+        function anim() {
+            const elapsed = performance.now() - startTime;
+            const progress = elapsed / 300;
+            if (progress < 1) {
+                ring.scale.set(1 + progress * 2, 1 + progress * 2, 1);
+                ringMat.opacity = 0.8 * (1 - progress);
+                requestAnimationFrame(anim);
+            } else {
+                scene.remove(ring);
+            }
+        }
+        anim();
+    }
+
+    function showNotification(msg) {
+        const toast = document.getElementById('spell-notification');
+        toast.innerText = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+
+        if (window.toastTimeout) clearTimeout(window.toastTimeout);
+        window.toastTimeout = setTimeout(() => {
+            toast.classList.remove('opacity-100');
+            toast.classList.add('opacity-0');
+        }, 2200);
+    }
+
+    function triggerGameOver(winner) {
+        gameActive = false;
+        const modal = document.getElementById('winner-modal');
+        const title = document.getElementById('winner-title');
+        const text = document.getElementById('winner-text');
+
+        if (winner === 1) {
+            playSound('win');
+            scorePlayer++;
+            title.innerText = "BẠN CHIẾN THẮNG! 🎉";
+            text.innerText = "Trận đấu tuyệt hảo! Kỹ năng xếp cờ của bạn thật phi thường!";
+        } else if (winner === 2) {
+            playSound('lose');
+            scoreAI++;
+            title.innerText = "AI THẮNG MẤT RỒI! 🥺";
+            text.innerText = "Cô nàng AI Waifu đã chặn đứng đường cờ của bạn. Đừng nản chí nhé!";
+        } else {
+            title.innerText = "HÒA TRẬN! 🤝";
+            text.innerText = "Sức cờ cân bằng tuyệt đối! Bàn cờ đã kín toàn bộ ô trống.";
+        }
+
+        document.getElementById('score-label').innerText = `${scorePlayer} - ${scoreAI}`;
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.children[0].classList.remove('scale-75');
+    }
+
+    function closeWinnerModal() {
+        const modal = document.getElementById('winner-modal');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.children[0].classList.add('scale-75');
+        resetGame();
+    }
+
+    function resetGame() {
+        // Reset dynamic board size back to default 15
+        GRID_SIZE = 15;
+        updateCameraPosition();
+
+        while(piecesGroup.children.length > 0) {
+            piecesGroup.remove(piecesGroup.children[0]);
+        }
+        boardState = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(0));
+        moveHistory = [];
+        currentPlayer = 1;
+        gameActive = true;
+
+        buildBoard();
+        updateTurnHUD();
+        showNotification("Bắt đầu trận đấu mới!");
+    }
+
+    function resetScores() {
+        playSound('spell');
+        scorePlayer = 0;
+        scoreAI = 0;
+        document.getElementById('score-label').innerText = "0 - 0";
+        showNotification("Đã khởi tạo lại bảng điểm!");
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        if (!isDraggingBoard) {
+            boardGroup.rotation.y = THREE.MathUtils.lerp(boardGroup.rotation.y, boardRotY, 0.05);
+            piecesGroup.rotation.y = THREE.MathUtils.lerp(piecesGroup.rotation.y, boardRotY, 0.05);
+            
+            boardGroup.rotation.x = THREE.MathUtils.lerp(boardGroup.rotation.x, boardRotX, 0.05);
+            piecesGroup.rotation.x = THREE.MathUtils.lerp(piecesGroup.rotation.x, boardRotX, 0.05);
+        }
+
+        updateParticles();
+        renderer.render(scene, camera);
+    }
+
+    window.onload = function() {
+        init3D();
+    };
+    </script>
+</body>
+</html>
